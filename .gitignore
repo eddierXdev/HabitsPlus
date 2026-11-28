@@ -1,0 +1,16 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Local SQLite databases and their journals/backups
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.db.bak-*
