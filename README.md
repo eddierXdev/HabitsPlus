@@ -1,6 +1,8 @@
-# LifeOS
+# HabitsPlus (LifeOS)
 
 Aplicación de escritorio para seguir hábitos, rutinas, objetivos y estadísticas con un sistema de progresión tipo RPG (XP, niveles y rachas).
+
+> La versión 2 en desarrollo vive en la rama `v2` e incluye una interfaz responsiva rediseñada.
 
 ## Stack
 
@@ -22,11 +24,22 @@ app/
   screens/     # Pantallas Flet (dashboard, hábitos, rutinas, estadísticas, objetivos, perfil)
   services/    # Lógica de dominio y acceso a datos
   utils/       # Utilidades (manejo de errores en handlers)
+  widgets/     # Tokens de tema y componentes de layout responsivos
   config.py    # Configuración por variables de entorno
   main.py      # Punto de entrada de la aplicación
 main.py        # Alias de compatibilidad
 tests/         # Pruebas automatizadas
 ```
+
+## Interfaz v2
+
+- Todas las pantallas usan un contenedor desplazable: el contenido largo ya no se recorta.
+- Métricas y tarjetas se organizan con `ResponsiveRow`, así que se reacomodan al cambiar el ancho de la ventana.
+- El panel de navegación se colapsa a iconos en ventanas estrechas (< 1024 px) y muestra etiquetas en ventanas amplias.
+- La ventana tiene un tamaño mínimo de 820 × 620 px para evitar layouts rotos.
+- Tokens de color, espaciado y tipografía centralizados en `app/widgets/theme.py`.
+- Componentes reutilizables (tarjetas de métricas, secciones, estados vacíos, botones y pills) en `app/widgets/layout.py`.
+- El gráfico semanal de estadísticas es proporcional al ancho disponible.
 
 ## Requisitos funcionales
 
@@ -109,4 +122,4 @@ El ejecutable se genera en `dist/`.
 
 ## Estado actual
 
-La estructura modular, la capa de servicios, la persistencia y las pantallas principales están implementadas. Los proveedores de IA son ejemplos locales: aún no realizan llamadas reales a APIs externas.
+La estructura modular, la capa de servicios, la persistencia y las pantallas principales están implementadas. La rama `v2` añade la interfaz responsiva y componentes de layout reutilizables. Los proveedores de IA son ejemplos locales: aún no realizan llamadas reales a APIs externas.

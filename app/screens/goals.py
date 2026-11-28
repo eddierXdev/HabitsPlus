@@ -7,6 +7,7 @@ import flet as ft
 from app.models.goal import Goal
 from app.services.goal_service import GoalService
 from app.utils.errors import guard
+from app.widgets import layout, theme
 
 
 class GoalsScreen:
@@ -24,7 +25,15 @@ class GoalsScreen:
     @guard
     def _refresh(self) -> None:
         goals = self._goals()
-        self._list.controls = [self._goal_card(g) for g in goals]
+        if goals:
+            self._list.controls = [self._goal_card(g) for g in goals]
+        else:
+            self._list.controls = [
+                layout.empty_state(
+                    "Sin objetivos activos. Añade una meta para dar dirección a tus hábitos.",
+                    icon=ft.icons.TRACK_CHANGES_ROUNDED,
+                )
+            ]
         active = len(goals)
         self._active_count.value = str(active)
         next_goal = min(goals, key=lambda g: g.progreso) if goals else None
@@ -34,82 +43,85 @@ class GoalsScreen:
             self._active_count.update()
             self._next_goal.update()
 
-    def _metric_card(self, title: str, value: ft.Text, accent: str) -> ft.Card:
-        return ft.Card(
-            content=ft.Container(
-                content=ft.Column(
-                    [
-                        ft.Text(title, size=12, color="#A0AEC0"),
-                        value,
-                    ],
-                    tight=True,
-                ),
-                padding=20,
-                border_radius=16,
-                bgcolor="#111827",
-            ),
-            elevation=1,
-        )
+    def _goal_card(self, goal: Goal) -> ft.Container:
+        details = f"Plazo: {goal.plazo or 'Sin fecha'}"
+        if goal.descripcion:
+            details += f" · {goal.descripcion}"
 
-    def _goal_card(self, goal: Goal) -> ft.Card:
-        return ft.Card(
-            content=ft.Container(
-                content=ft.Column(
-                    [
-                        ft.Row(
-                            [
-                                ft.Text(goal.nombre, size=18, weight="bold", color="#F8FAFC", expand=True),
-                                ft.Text(
-                                    goal.recompensa or "+0 XP",
-                                    size=12,
-                                    color="#A5F3FC",
-                                    weight="bold",
-                                ),
-                            ],
-                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        ),
-                        ft.Text(
-                            f"Plazo: {goal.plazo or 'Sin fecha'}" + (f" · {goal.descripcion}" if goal.descripcion else ""),
-                            color="#CBD5E1",
-                            size=12,
-                        ),
-                        ft.ProgressBar(
-                            value=goal.progreso / 100,
-                            color="#22C55E",
-                            bgcolor="#1F2937",
-                        ),
-                        ft.Row(
-                            [
-                                ft.Text(f"Progreso: {goal.progreso}%", color="#D1FAE5", size=12, expand=True),
-                                ft.IconButton(
-                                    icon=ft.icons.REMOVE_CIRCLE_OUTLINE_ROUNDED,
-                                    icon_color="#94A3B8",
-                                    tooltip="Restar 10%",
-                                    on_click=lambda e, gid=goal.id: self._adjust(gid, -10),
-                                ),
-                                ft.IconButton(
-                                    icon=ft.icons.ADD_CIRCLE_OUTLINE_ROUNDED,
-                                    icon_color="#22C55E",
-                                    tooltip="Sumar 10%",
-                                    on_click=lambda e, gid=goal.id: self._adjust(gid, 10),
-                                ),
-                                ft.IconButton(
-                                    icon=ft.icons.DELETE_OUTLINE_ROUNDED,
-                                    icon_color="#64748B",
-                                    tooltip="Eliminar objetivo",
-                                    on_click=lambda e, gid=goal.id: self._delete(gid),
-                                ),
-                            ],
-                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                        ),
-                    ],
-                    spacing=10,
-                ),
-                padding=18,
-                border_radius=16,
-                bgcolor="#0F172A",
+        return ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Row(
+                        controls=[
+                            ft.Text(
+                                goal.nombre,
+                                size=16,
+                                weight="bold",
+                                color=theme.TEXT,
+                                expand=True,
+                                max_lines=1,
+                                overflow=ft.TextOverflow.ELLIPSIS,
+                            ),
+                            ft.Text(
+                                goal.recompensa or "+0 XP",
+                                size=12,
+                                color=theme.ACCENT_SOFT,
+                                weight="bold",
+                            ),
+                        ],
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                    ft.Text(
+                        details,
+                        color=theme.TEXT_SOFT,
+                        size=12,
+                        max_lines=2,
+                        overflow=ft.TextOverflow.ELLIPSIS,
+                    ),
+                    ft.ProgressBar(
+                        value=goal.progreso / 100,
+                        color=theme.GREEN_BRIGHT,
+                        bgcolor=theme.TRACK,
+                    ),
+                    ft.Row(
+                        controls=[
+                            ft.Text(
+                                f"Progreso: {goal.progreso}%",
+                                color=theme.TEXT_SOFT,
+                                size=12,
+                                expand=True,
+                            ),
+                            ft.IconButton(
+                                icon=ft.icons.REMOVE_CIRCLE_OUTLINE_ROUNDED,
+                                icon_color=theme.TEXT_MUTED,
+                                tooltip="Restar 10%",
+                                on_click=lambda e, gid=goal.id: self._adjust(gid, -10),
+                            ),
+                            ft.IconButton(
+                                icon=ft.icons.ADD_CIRCLE_OUTLINE_ROUNDED,
+                                icon_color=theme.GREEN_BRIGHT,
+                                tooltip="Sumar 10%",
+                                on_click=lambda e, gid=goal.id: self._adjust(gid, 10),
+                            ),
+                            ft.IconButton(
+                                icon=ft.icons.DELETE_OUTLINE_ROUNDED,
+                                icon_color=theme.TEXT_FAINT,
+                                tooltip="Eliminar objetivo",
+                                on_click=lambda e, gid=goal.id: self._delete(gid),
+                            ),
+                        ],
+                        alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                        vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                    ),
+                ],
+                spacing=10,
+                tight=True,
             ),
-            elevation=1,
+            padding=theme.GAP,
+            bgcolor=theme.SURFACE,
+            border=ft.border.all(1, theme.BORDER),
+            border_radius=theme.RADIUS,
         )
 
     @guard
@@ -129,7 +141,10 @@ class GoalsScreen:
     @guard
     def _open_add(self) -> None:
         name = ft.TextField(label="Título", hint_text="Ej: Leer 20 páginas diarias")
-        description = ft.TextField(label="Descripción (opcional)", hint_text="Ej: Reforzar el hábito de lectura")
+        description = ft.TextField(
+            label="Descripción (opcional)",
+            hint_text="Ej: Reforzar el hábito de lectura",
+        )
         deadline = ft.TextField(label="Plazo", hint_text="Ej: 2 semanas")
         reward = ft.TextField(label="Recompensa", hint_text="Ej: +120 XP")
 
@@ -157,7 +172,7 @@ class GoalsScreen:
             modal=True,
             title=ft.Text("Añadir objetivo"),
             content=ft.Column(
-                [name, description, deadline, reward],
+                controls=[name, description, deadline, reward],
                 tight=True,
                 width=380,
                 spacing=12,
@@ -173,45 +188,57 @@ class GoalsScreen:
         goals = self._goals()
         next_goal = min(goals, key=lambda g: g.progreso) if goals else None
 
-        self._active_count = ft.Text(str(len(goals)), size=28, weight="bold", color="#7C3AED")
+        self._active_count = ft.Text(
+            str(len(goals)),
+            size=theme.METRIC_VALUE_SIZE,
+            weight="bold",
+            color=theme.PURPLE,
+        )
         self._next_goal = ft.Text(
             next_goal.nombre if next_goal else "—",
             size=24,
             weight="bold",
-            color="#10B981",
+            color=theme.GREEN,
+            max_lines=1,
+            overflow=ft.TextOverflow.ELLIPSIS,
         )
-        self._list = ft.Column(spacing=12)
-        self._list.controls = [self._goal_card(g) for g in goals]
 
-        return ft.Column(
-            controls=[
-                ft.Text("Objetivos", size=30, weight="bold", color="#F8FAFC"),
-                ft.Text(
-                    "Tus metas alineadas con hábitos sostenibles y crecimiento real.",
-                    color="#A5F3FC",
+        metrics = layout.metric_row(
+            [
+                layout.metric_card(
+                    "Objetivos activos", self._active_count, theme.PURPLE,
+                    icon=ft.icons.TRACK_CHANGES_ROUNDED,
                 ),
-                ft.Row(
-                    controls=[
-                        self._metric_card("Objetivos activos", self._active_count, "#7C3AED"),
-                        self._metric_card("Próximo logro", self._next_goal, "#10B981"),
-                    ],
-                    wrap=True,
-                    spacing=12,
-                    run_spacing=12,
+                layout.metric_card(
+                    "Próximo logro", self._next_goal, theme.GREEN,
+                    icon=ft.icons.EMOJI_EVENTS_ROUNDED,
                 ),
-                ft.Row(
-                    controls=[
-                        ft.ElevatedButton(
-                            "Añadir objetivo",
-                            icon=ft.icons.ADD_TASK_ROUNDED,
-                            style=ft.ButtonStyle(color="#0F172A", bgcolor="#A5F3FC"),
-                            on_click=lambda e: self._open_add(),
-                        ),
-                    ],
-                    spacing=12,
-                ),
-                self._list,
-            ],
-            spacing=18,
-            expand=True,
+            ]
+        )
+
+        if goals:
+            controls = [self._goal_card(g) for g in goals]
+        else:
+            controls = [
+                layout.empty_state(
+                    "Sin objetivos activos. Añade una meta para dar dirección a tus hábitos.",
+                    icon=ft.icons.TRACK_CHANGES_ROUNDED,
+                )
+            ]
+        self._list = ft.Column(controls=controls, spacing=12)
+
+        return layout.screen(
+            layout.page_header(
+                "Objetivos",
+                "Tus metas alineadas con hábitos sostenibles y crecimiento real.",
+            ),
+            metrics,
+            layout.action_row(
+                layout.primary_button(
+                    "Añadir objetivo",
+                    ft.icons.ADD_TASK_ROUNDED,
+                    lambda e: self._open_add(),
+                )
+            ),
+            self._list,
         )

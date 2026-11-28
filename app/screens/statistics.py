@@ -6,8 +6,10 @@ import flet as ft
 
 from app.services.habit_service import HabitService
 from app.services.user_service import UserService
+from app.widgets import layout, theme
 
 WEEK_LABELS = ["L", "M", "X", "J", "V", "S", "D"]
+CHART_HEIGHT = 150
 
 
 class StatisticsScreen:
@@ -17,45 +19,46 @@ class StatisticsScreen:
         self.page = page
 
     def _bar(self, label: str, value: int) -> ft.Column:
-        bar_height = max(0, min(160, int(value * 1.6)))
-        return ft.Column(
-            [
-                ft.Text(label, size=11, color="#CBD5E1"),
-                ft.Container(
-                    content=ft.Container(
-                        width=28,
-                        height=bar_height,
-                        bgcolor="#22C55E",
-                        border_radius=8,
+        value = max(0, min(100, value))
+        filled = max(2, round((CHART_HEIGHT - 8) * value / 100))
+        track = ft.Container(
+            content=ft.Column(
+                controls=[
+                    ft.Container(expand=True),
+                    ft.Container(
+                        height=filled,
+                        bgcolor=theme.GREEN_BRIGHT,
+                        border_radius=6,
                     ),
-                    width=40,
-                    height=160,
-                    alignment=ft.alignment.bottom_center,
-                    bgcolor="#111827",
-                    border_radius=10,
+                ],
+                horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
+                spacing=0,
+            ),
+            height=CHART_HEIGHT,
+            padding=4,
+            bgcolor=theme.SURFACE_ALT,
+            border=ft.border.all(1, theme.BORDER),
+            border_radius=theme.RADIUS_SM,
+        )
+        return ft.Column(
+            controls=[
+                ft.Text(
+                    label,
+                    size=11,
+                    color=theme.TEXT_SOFT,
+                    text_align=ft.TextAlign.CENTER,
                 ),
-                ft.Text(f"{value}%", size=11, color="#E2E8F0"),
+                track,
+                ft.Text(
+                    f"{value}%",
+                    size=11,
+                    color=theme.TEXT_STRONG,
+                    text_align=ft.TextAlign.CENTER,
+                ),
             ],
             spacing=6,
-            alignment=ft.MainAxisAlignment.END,
-            horizontal_alignment=ft.CrossAxisAlignment.CENTER,
-        )
-
-    def _metric_card(self, title: str, value: str, accent: str) -> ft.Card:
-        return ft.Card(
-            content=ft.Container(
-                content=ft.Column(
-                    [
-                        ft.Text(title, size=12, color="#A0AEC0"),
-                        ft.Text(value, size=28, weight="bold", color=accent),
-                    ],
-                    tight=True,
-                ),
-                padding=20,
-                border_radius=16,
-                bgcolor="#111827",
-            ),
-            elevation=1,
+            expand=True,
+            horizontal_alignment=ft.CrossAxisAlignment.STRETCH,
         )
 
     def render(self) -> ft.Column:
@@ -64,6 +67,8 @@ class StatisticsScreen:
         weekly = HabitService.completions_by_day(7)
 
         today = weekly[0][1]
+        week_total = sum(count for _, count in weekly)
+        best_day, best_count = max(weekly, key=lambda item: item[1])
 
         # completions_by_day() returns today first; render oldest -> newest.
         bars = [
@@ -71,43 +76,69 @@ class StatisticsScreen:
             for day, count in reversed(weekly)
         ]
 
-        return ft.Column(
-            controls=[
-                ft.Text("Estadísticas", size=30, weight="bold", color="#F8FAFC"),
-                ft.Text(
-                    "Tus patrones de rendimiento y hábitos a lo largo de la semana.",
-                    color="#A5F3FC",
+        metrics = layout.metric_row(
+            [
+                layout.metric_card(
+                    "Completados hoy", f"{today}", theme.GREEN,
+                    icon=ft.icons.TODAY_ROUNDED,
                 ),
-                ft.Row(
-                    controls=[
-                        self._metric_card("Completados hoy", f"{today}", "#10B981"),
-                        self._metric_card("Completados", f"{total}", "#14B8A6"),
-                        self._metric_card("Racha", f"{user.racha} días", "#F59E0B"),
-                    ],
-                    wrap=True,
-                    spacing=12,
-                    run_spacing=12,
+                layout.metric_card(
+                    "Completados", f"{total}", theme.TEAL,
+                    icon=ft.icons.DONE_ALL_ROUNDED,
                 ),
-                ft.Card(
-                    content=ft.Container(
-                        content=ft.Column(
-                            [
-                                ft.Text("Rendimiento semanal (hábitos completados)", size=18, weight="bold", color="#F8FAFC"),
-                                ft.Row(
-                                    controls=bars,
-                                    spacing=16,
-                                    alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
-                                ),
-                            ],
-                            spacing=14,
-                        ),
-                        padding=20,
-                        border_radius=18,
-                        bgcolor="#0F172A",
+                layout.metric_card(
+                    "Racha", layout.days_label(user.racha), theme.AMBER,
+                    icon=ft.icons.LOCAL_FIRE_DEPARTMENT_ROUNDED,
+                ),
+            ]
+        )
+
+        chart = layout.section_card(
+            "Rendimiento semanal",
+            ft.Text(
+                "Hábitos completados por día (escala 0–100%).",
+                size=12,
+                color=theme.TEXT_MUTED,
+            ),
+            ft.Row(controls=bars, spacing=10),
+        )
+
+        summary = layout.section_card(
+            "Resumen",
+            ft.Row(
+                controls=[
+                    ft.Text("Esta semana", color=theme.TEXT_SOFT, expand=True),
+                    ft.Text(
+                        f"{week_total} hábitos",
+                        color=theme.ACCENT_SOFT,
+                        weight="bold",
                     ),
-                    elevation=1,
-                ),
-            ],
-            spacing=18,
-            expand=True,
+                ]
+            ),
+            ft.Row(
+                controls=[
+                    ft.Text("Mejor día", color=theme.TEXT_SOFT, expand=True),
+                    ft.Text(
+                        f"{WEEK_LABELS[best_day.weekday()]} · {best_count}",
+                        color=theme.GREEN_BRIGHT,
+                        weight="bold",
+                    ),
+                ]
+            ),
+            ft.Divider(color=theme.BORDER),
+            ft.Text(
+                "La constancia importa más que la intensidad: vuelve cada día.",
+                size=12,
+                color=theme.TEXT_MUTED,
+            ),
+        )
+
+        return layout.screen(
+            layout.page_header(
+                "Estadísticas",
+                "Tus patrones de rendimiento y hábitos a lo largo de la semana.",
+            ),
+            metrics,
+            chart,
+            summary,
         )

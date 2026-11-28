@@ -18,6 +18,12 @@ from app.screens.profile import ProfileScreen
 from app.screens.routines import RoutinesScreen
 from app.screens.statistics import StatisticsScreen
 from app.services.dashboard_service import DashboardService
+from app.widgets import theme
+
+# Width (px) below which the navigation rail collapses to icons only.
+COMPACT_BREAKPOINT = 1024
+WIDE_NAV_WIDTH = 216
+COMPACT_NAV_WIDTH = 78
 
 
 def _console_boot() -> None:
@@ -32,11 +38,22 @@ def _console_boot() -> None:
 
 def _app_main(page: ft.Page) -> None:
     """Build a premium desktop-style LifeOS shell."""
-    page.title = "LifeOS"
+    page.title = "HabitsPlus"
     page.window.width = 1280
     page.window.height = 860
+    page.window.min_width = 820
+    page.window.min_height = 620
     page.padding = 0
-    page.bgcolor = "#020817"
+    page.bgcolor = theme.BG
+    page.theme_mode = ft.ThemeMode.DARK
+    page.theme = ft.Theme(
+        color_scheme=ft.ColorScheme(
+            primary=theme.GREEN_BRIGHT,
+            secondary=theme.ACCENT_SOFT,
+            surface=theme.SURFACE,
+            background=theme.BG,
+        )
+    )
 
     navigation_items = [
         ("Dashboard", ft.icons.DASHBOARD_ROUNDED),
@@ -58,17 +75,63 @@ def _app_main(page: ft.Page) -> None:
 
     def show_screen(index: int) -> None:
         nav.selected_index = index
-        content_area.content = screens[index].render()
+        try:
+            content_area.content = screens[index].render()
+        except Exception as exc:  # noqa: BLE001
+            content_area.content = ft.Container(
+                content=ft.Text(
+                    f"No se pudo cargar la pantalla: {exc}",
+                    color=theme.RED,
+                    selectable=True,
+                ),
+                padding=theme.GAP_LG,
+            )
         content_area.update()
 
     def on_change(e: ft.ControlEvent) -> None:
         show_screen(int(e.control.selected_index))
 
+    def brand(compact: bool) -> ft.Control:
+        logo = ft.Container(
+            content=ft.Icon(ft.icons.BOLT_ROUNDED, color=theme.BG, size=22),
+            width=40,
+            height=40,
+            border_radius=theme.RADIUS_SM,
+            bgcolor=theme.ACCENT_SOFT,
+            alignment=ft.alignment.center,
+        )
+        if compact:
+            return ft.Container(
+                content=logo,
+                padding=ft.padding.symmetric(vertical=18),
+                alignment=ft.alignment.center,
+            )
+        return ft.Container(
+            content=ft.Row(
+                controls=[
+                    logo,
+                    ft.Column(
+                        controls=[
+                            ft.Text("LifeOS", size=18, weight="bold", color=theme.TEXT),
+                            ft.Text("HabitsPlus v2", size=11, color=theme.TEXT_MUTED),
+                        ],
+                        spacing=0,
+                        tight=True,
+                    ),
+                ],
+                spacing=12,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            padding=ft.padding.only(left=16, right=16, top=18, bottom=10),
+        )
+
     nav = ft.NavigationRail(
         selected_index=0,
         label_type=ft.NavigationRailLabelType.ALL,
-        min_width=220,
-        bgcolor="#0B1120",
+        min_width=WIDE_NAV_WIDTH,
+        bgcolor=theme.NAV_BG,
+        indicator_color=theme.SURFACE_ALT,
+        leading=brand(compact=False),
         # NOTE: `extended=True` cannot be combined with label_type=ALL in
         # Flutter's NavigationRail; labels are already shown by label_type.
         destinations=[
@@ -80,11 +143,39 @@ def _app_main(page: ft.Page) -> None:
 
     content_area = ft.Container(
         content=screens[0].render(),
-        padding=20,
+        padding=ft.padding.symmetric(
+            horizontal=theme.PAGE_PADDING_X, vertical=theme.PAGE_PADDING_Y
+        ),
         expand=True,
     )
 
-    shell = ft.Row([nav, content_area], expand=True)
+    def apply_nav_layout(compact: bool) -> None:
+        nav.label_type = (
+            ft.NavigationRailLabelType.NONE
+            if compact
+            else ft.NavigationRailLabelType.ALL
+        )
+        nav.min_width = COMPACT_NAV_WIDTH if compact else WIDE_NAV_WIDTH
+        nav.leading = brand(compact)
+        if nav.page is not None:
+            nav.update()
+
+    def on_resize(e: ft.ControlEvent) -> None:
+        apply_nav_layout((page.width or page.window.width or 1280) < COMPACT_BREAKPOINT)
+
+    apply_nav_layout((page.width or page.window.width or 1280) < COMPACT_BREAKPOINT)
+    page.on_resize = on_resize
+
+    shell = ft.Row(
+        controls=[
+            nav,
+            ft.VerticalDivider(width=1, color=theme.BORDER),
+            content_area,
+        ],
+        expand=True,
+        spacing=0,
+        vertical_alignment=ft.CrossAxisAlignment.STRETCH,
+    )
     page.add(shell)
     page.update()
 

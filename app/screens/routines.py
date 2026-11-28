@@ -7,6 +7,7 @@ import flet as ft
 from app.models.routine import Routine
 from app.services.routine_service import RoutineService
 from app.utils.errors import guard
+from app.widgets import layout, theme
 
 
 class RoutinesScreen:
@@ -24,7 +25,15 @@ class RoutinesScreen:
     @guard
     def _refresh(self) -> None:
         routines = self._routines()
-        self._list.controls = [self._routine_card(r) for r in routines]
+        if routines:
+            self._list.controls = [self._routine_card(r) for r in routines]
+        else:
+            self._list.controls = [
+                layout.empty_state(
+                    "No hay rutinas todavía. Diseña tu primer bloque del día.",
+                    icon=ft.icons.SCHEDULE_ROUNDED,
+                )
+            ]
         done = sum(1 for r in routines if r.hecho)
         self._blocks_today.value = str(len(routines))
         self._efficiency.value = f"{round(done / len(routines) * 100) if routines else 0}%"
@@ -33,70 +42,71 @@ class RoutinesScreen:
             self._blocks_today.update()
             self._efficiency.update()
 
-    def _metric_card(self, title: str, value: ft.Text, accent: str) -> ft.Card:
-        return ft.Card(
-            content=ft.Container(
-                content=ft.Column(
-                    [
-                        ft.Text(title, size=12, color="#A0AEC0"),
-                        value,
-                    ],
-                    tight=True,
-                ),
-                padding=20,
-                border_radius=16,
-                bgcolor="#111827",
-            ),
-            elevation=1,
-        )
-
-    def _routine_card(self, routine: Routine) -> ft.Card:
+    def _routine_card(self, routine: Routine) -> ft.Container:
         done = bool(routine.hecho)
-        color = "#10B981" if done else "#94A3B8"
+        color = theme.GREEN if done else theme.TEXT_MUTED
         status = "Hecho" if done else "Pendiente"
-        return ft.Card(
-            content=ft.Container(
-                content=ft.Column(
-                    [
-                        ft.Row(
-                            [
-                                ft.Text(routine.hora, size=18, weight="bold", color="#A5F3FC"),
-                                ft.Row(
-                                    [
-                                        ft.Container(
-                                            content=ft.Text(status, color=color, size=11, weight="bold"),
-                                            bgcolor="#111827",
-                                            padding=7,
-                                            border_radius=12,
-                                        ),
-                                        ft.IconButton(
-                                            icon=ft.icons.SCHEDULE_ROUNDED if not done else ft.icons.CHECK_CIRCLE_ROUNDED,
-                                            icon_color=color,
-                                            tooltip="Marcar hecho / deshacer",
-                                            on_click=lambda e, rid=routine.id: self._toggle(rid),
-                                        ),
-                                        ft.IconButton(
-                                            icon=ft.icons.DELETE_OUTLINE_ROUNDED,
-                                            icon_color="#64748B",
-                                            tooltip="Eliminar rutina",
-                                            on_click=lambda e, rid=routine.id: self._delete(rid),
-                                        ),
-                                    ],
-                                    spacing=4,
-                                ),
-                            ],
-                            alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+        return ft.Container(
+            content=ft.Row(
+                controls=[
+                    ft.Container(
+                        content=ft.Text(
+                            routine.hora,
+                            size=15,
+                            weight="bold",
+                            color=theme.ACCENT_SOFT,
                         ),
-                        ft.Text(routine.nombre, size=18, weight="bold", color="#F8FAFC"),
-                        ft.Text(routine.categoria, size=12, color="#CBD5E1"),
-                    ],
-                    spacing=8,
-                ),
-                padding=18,
-                border_radius=16,
-                bgcolor="#0F172A",
+                        padding=ft.padding.symmetric(horizontal=10, vertical=6),
+                        bgcolor=theme.SURFACE_ALT,
+                        border_radius=theme.RADIUS_SM,
+                    ),
+                    ft.Column(
+                        controls=[
+                            ft.Text(
+                                routine.nombre,
+                                size=16,
+                                weight="bold",
+                                color=theme.TEXT,
+                                max_lines=1,
+                                overflow=ft.TextOverflow.ELLIPSIS,
+                            ),
+                            ft.Text(
+                                routine.categoria,
+                                size=12,
+                                color=theme.TEXT_SOFT,
+                                max_lines=1,
+                                overflow=ft.TextOverflow.ELLIPSIS,
+                            ),
+                        ],
+                        spacing=2,
+                        tight=True,
+                        expand=True,
+                    ),
+                    layout.status_pill(status, color),
+                    ft.IconButton(
+                        icon=(
+                            ft.icons.SCHEDULE_ROUNDED
+                            if not done
+                            else ft.icons.CHECK_CIRCLE_ROUNDED
+                        ),
+                        icon_color=color,
+                        tooltip="Marcar hecho / deshacer",
+                        on_click=lambda e, rid=routine.id: self._toggle(rid),
+                    ),
+                    ft.IconButton(
+                        icon=ft.icons.DELETE_OUTLINE_ROUNDED,
+                        icon_color=theme.TEXT_FAINT,
+                        tooltip="Eliminar rutina",
+                        on_click=lambda e, rid=routine.id: self._delete(rid),
+                    ),
+                ],
+                alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
             ),
-            elevation=1,
+            padding=theme.GAP,
+            bgcolor=theme.SURFACE,
+            border=ft.border.all(1, theme.BORDER),
+            border_radius=theme.RADIUS,
         )
 
     @guard
@@ -142,7 +152,7 @@ class RoutinesScreen:
             modal=True,
             title=ft.Text("Nueva rutina"),
             content=ft.Column(
-                [name, category, time],
+                controls=[name, category, time],
                 tight=True,
                 width=360,
                 spacing=12,
@@ -158,45 +168,55 @@ class RoutinesScreen:
         routines = self._routines()
         done = sum(1 for r in routines if r.hecho)
 
-        self._blocks_today = ft.Text(str(len(routines)), size=28, weight="bold", color="#7C3AED")
+        self._blocks_today = ft.Text(
+            str(len(routines)),
+            size=theme.METRIC_VALUE_SIZE,
+            weight="bold",
+            color=theme.PURPLE,
+        )
         self._efficiency = ft.Text(
             f"{round(done / len(routines) * 100) if routines else 0}%",
-            size=28,
+            size=theme.METRIC_VALUE_SIZE,
             weight="bold",
-            color="#22C55E",
+            color=theme.GREEN_BRIGHT,
         )
-        self._list = ft.Column(spacing=12)
-        self._list.controls = [self._routine_card(r) for r in routines]
 
-        return ft.Column(
-            controls=[
-                ft.Text("Rutinas", size=30, weight="bold", color="#F8FAFC"),
-                ft.Text(
-                    "Diseña tu día para que cada bloque apoye tu energía y tus metas.",
-                    color="#A5F3FC",
+        metrics = layout.metric_row(
+            [
+                layout.metric_card(
+                    "Bloques hoy", self._blocks_today, theme.PURPLE,
+                    icon=ft.icons.VIEW_TIMELINE_ROUNDED,
                 ),
-                ft.Row(
-                    controls=[
-                        self._metric_card("Bloques hoy", self._blocks_today, "#7C3AED"),
-                        self._metric_card("Eficiencia", self._efficiency, "#22C55E"),
-                    ],
-                    wrap=True,
-                    spacing=12,
-                    run_spacing=12,
+                layout.metric_card(
+                    "Eficiencia", self._efficiency, theme.GREEN_BRIGHT,
+                    icon=ft.icons.SPEED_ROUNDED,
                 ),
-                ft.Row(
-                    controls=[
-                        ft.ElevatedButton(
-                            "Nueva rutina",
-                            icon=ft.icons.ADD_ROUNDED,
-                            style=ft.ButtonStyle(color="#0F172A", bgcolor="#A5F3FC"),
-                            on_click=lambda e: self._open_add(),
-                        ),
-                    ],
-                    spacing=12,
-                ),
-                self._list,
-            ],
-            spacing=18,
-            expand=True,
+            ]
+        )
+
+        if routines:
+            controls = [self._routine_card(r) for r in routines]
+        else:
+            controls = [
+                layout.empty_state(
+                    "No hay rutinas todavía. Diseña tu primer bloque del día.",
+                    icon=ft.icons.SCHEDULE_ROUNDED,
+                )
+            ]
+        self._list = ft.Column(controls=controls, spacing=12)
+
+        return layout.screen(
+            layout.page_header(
+                "Rutinas",
+                "Diseña tu día para que cada bloque apoye tu energía y tus metas.",
+            ),
+            metrics,
+            layout.action_row(
+                layout.primary_button(
+                    "Nueva rutina",
+                    ft.icons.ADD_ROUNDED,
+                    lambda e: self._open_add(),
+                )
+            ),
+            self._list,
         )
