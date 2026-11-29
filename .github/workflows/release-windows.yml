@@ -69,9 +69,16 @@ jobs:
             foreach ($assetId in $existing) {
               gh api --method DELETE "repos/$repo/releases/assets/$assetId" | Out-Null
             }
-            gh api --method POST `
+
+            # Release assets must be uploaded to uploads.github.com, not the
+            # regular api.github.com host.
+            $uploadUrl = "https://uploads.github.com/repos/$repo/releases/$relId/assets?name=$asset"
+            curl.exe --fail --http1.1 -sS -X POST `
+              -H "Authorization: Bearer $env:GH_TOKEN" `
               -H "Content-Type: application/octet-stream" `
-              --input "dist/$asset" `
-              "repos/$repo/releases/$relId/assets?name=$asset" | Out-Null
+              --data-binary "@dist/$asset" `
+              -o "$env:TEMP/upload.json" `
+              $uploadUrl
+            if ($LASTEXITCODE -ne 0) { throw "Upload failed for $asset (curl exit $LASTEXITCODE)" }
             Write-Host "Uploaded $asset"
           }
