@@ -1,6 +1,13 @@
-# LifeOS
+# HabitsPlus (LifeOS)
 
 Aplicación de escritorio para seguir hábitos, rutinas, objetivos y estadísticas con un sistema de progresión tipo RPG (XP, niveles y rachas).
+
+> La versión 2 vive en la rama `v2` e incluye una interfaz responsiva rediseñada.
+
+## Descargas
+
+- [HabitsPlus v0.2.0 (Windows x64)](https://github.com/eddierXdev/HabitsPlus/releases/tag/v0.2.0) — interfaz responsiva.
+- [HabitsPlus v0.1.0 (Windows x64)](https://github.com/eddierXdev/HabitsPlus/releases/tag/v0.1.0) — primera versión publicada.
 
 ## Stack
 
@@ -22,11 +29,22 @@ app/
   screens/     # Pantallas Flet (dashboard, hábitos, rutinas, estadísticas, objetivos, perfil)
   services/    # Lógica de dominio y acceso a datos
   utils/       # Utilidades (manejo de errores en handlers)
+  widgets/     # Tokens de tema y componentes de layout responsivos
   config.py    # Configuración por variables de entorno
   main.py      # Punto de entrada de la aplicación
 main.py        # Alias de compatibilidad
 tests/         # Pruebas automatizadas
 ```
+
+## Interfaz v2
+
+- Todas las pantallas usan un contenedor desplazable: el contenido largo ya no se recorta.
+- Métricas y tarjetas se organizan con `ResponsiveRow`, así que se reacomodan al cambiar el ancho de la ventana.
+- El panel de navegación se colapsa a iconos en ventanas estrechas (< 1024 px) y muestra etiquetas en ventanas amplias.
+- La ventana tiene un tamaño mínimo de 820 × 620 px para evitar layouts rotos.
+- Tokens de color, espaciado y tipografía centralizados en `app/widgets/theme.py`.
+- Componentes reutilizables (tarjetas de métricas, secciones, estados vacíos, botones y pills) en `app/widgets/layout.py`.
+- El gráfico semanal de estadísticas es proporcional al ancho disponible.
 
 ## Requisitos funcionales
 
@@ -107,6 +125,8 @@ pyinstaller LifeOS.spec
 
 El ejecutable se genera en `dist/`.
 
+Las releases se construyen y publican automáticamente con GitHub Actions al empujar un tag `v*` (`.github/workflows/release-windows.yml`). El workflow compila el `.exe` en Windows, calcula su SHA-256 y lo adjunta a la release correspondiente.
+
 ## Estado actual
 
-La estructura modular, la capa de servicios, la persistencia y las pantallas principales están implementadas. Los proveedores de IA son ejemplos locales: aún no realizan llamadas reales a APIs externas.
+La estructura modular, la capa de servicios, la persistencia y las pantallas principales están implementadas. La versión `0.2.0` añade la interfaz responsiva y componentes de layout reutilizables. Los proveedores de IA son ejemplos locales: aún no realizan llamadas reales a APIs externas.

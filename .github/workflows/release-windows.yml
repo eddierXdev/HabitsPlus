@@ -1,0 +1,84 @@
+name: Release Windows
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to attach the executable to (e.g. v0.2.0)"
+        required: true
+        default: "v0.2.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-upload:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller==6.21.0
+
+      - name: Build executable
+        run: python -m PyInstaller LifeOS.spec --noconfirm
+
+      - name: Package asset
+        shell: pwsh
+        run: |
+          $tag = "${{ inputs.tag }}"
+          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = "${{ github.ref_name }}" }
+          $name = "HabitsPlus-$tag-windows-x64.exe"
+          Copy-Item "dist/LifeOS.exe" "dist/$name"
+          $hash = (Get-FileHash "dist/$name" -Algorithm SHA256).Hash.ToLower()
+          Set-Content -Path "dist/$name.sha256" -Value $hash -NoNewline -Encoding ascii
+          "ASSET_NAME=$name" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "Built $name ($hash)"
+
+      - name: Upload assets to release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "${{ inputs.tag }}"
+          if ([string]::IsNullOrWhiteSpace($tag)) { $tag = "${{ github.ref_name }}" }
+          $repo = "${{ github.repository }}"
+
+          # Draft releases are not exposed by /releases/tags/{tag}, so resolve
+          # the release id from the full list instead.
+          $filter = '.[] | select(.tag_name=="' + $tag + '") | .id'
+          $relId = gh api "repos/$repo/releases?per_page=100" --jq $filter
+          if ([string]::IsNullOrWhiteSpace($relId)) { throw "Release $tag not found" }
+          Write-Host "Uploading to release $tag (id $relId)"
+
+          foreach ($asset in @($env:ASSET_NAME, "$env:ASSET_NAME.sha256")) {
+            $existing = gh api "repos/$repo/releases/$relId/assets" --jq ('.[] | select(.name=="' + $asset + '") | .id')
+            foreach ($assetId in $existing) {
+              gh api --method DELETE "repos/$repo/releases/assets/$assetId" | Out-Null
+            }
+
+            # Release assets must be uploaded to uploads.github.com, not the
+            # regular api.github.com host.
+            $uploadUrl = "https://uploads.github.com/repos/$repo/releases/$relId/assets?name=$asset"
+            curl.exe --fail --http1.1 -sS -X POST `
+              -H "Authorization: Bearer $env:GH_TOKEN" `
+              -H "Content-Type: application/octet-stream" `
+              --data-binary "@dist/$asset" `
+              -o "$env:TEMP/upload.json" `
+              $uploadUrl
+            if ($LASTEXITCODE -ne 0) { throw "Upload failed for $asset (curl exit $LASTEXITCODE)" }
+            Write-Host "Uploaded $asset"
+          }

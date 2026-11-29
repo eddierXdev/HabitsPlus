@@ -23,8 +23,9 @@ class DashboardSnapshot:
 
     def summary(self) -> str:
         """Return a user-friendly executive summary for the dashboard."""
+        streak = "1 día" if self.streak == 1 else f"{self.streak} días"
         return (
-            f"Nivel {self.level} | XP {self.xp} | Racha {self.streak} días | "
+            f"Nivel {self.level} | XP {self.xp} | Racha {streak} | "
             f"Objetivos {len(self.goals)} | Progreso {self.progress}%"
         )
 

@@ -5,6 +5,14 @@ from __future__ import annotations
 import flet as ft
 
 from app.services.user_service import UserService
+from app.widgets import layout, theme
+
+ACHIEVEMENTS = [
+    ("Primer racha de 7 días", ft.icons.LOCAL_FIRE_DEPARTMENT_ROUNDED, theme.AMBER),
+    ("30 hábitos completados", ft.icons.DONE_ALL_ROUNDED, theme.GREEN),
+    ("Meta semanal superada", ft.icons.FLAG_ROUNDED, theme.TEAL),
+    ("Constancia acumulada 89%", ft.icons.INSIGHTS_ROUNDED, theme.PURPLE),
+]
 
 
 class ProfileScreen:
@@ -13,90 +21,115 @@ class ProfileScreen:
     def __init__(self, page: ft.Page) -> None:
         self.page = page
 
-    def _metric_card(self, title: str, value: str, accent: str) -> ft.Card:
-        return ft.Card(
-            content=ft.Container(
-                content=ft.Column(
-                    [
-                        ft.Text(title, size=12, color="#A0AEC0"),
-                        ft.Text(value, size=28, weight="bold", color=accent),
-                    ],
-                    tight=True,
-                ),
-                padding=20,
-                border_radius=16,
-                bgcolor="#111827",
-            ),
-            elevation=1,
-        )
-
     def render(self) -> ft.Column:
         # Read the profile on every render so XP, level and streak stay fresh
         # after completing habits from other screens.
         user = UserService.get_user()
-        return ft.Column(
-            controls=[
-                ft.Text("Perfil", size=30, weight="bold", color="#F8FAFC"),
-                ft.Text("Tu identidad, tus hábitos y tu evolución personal.", color="#A5F3FC"),
-                ft.Card(
-                    content=ft.Container(
-                        content=ft.Row(
-                            [
-                                ft.CircleAvatar(
-                                    content=ft.Icon(ft.icons.PERSON, color="#0F172A"),
-                                    bgcolor="#A5F3FC",
-                                    radius=42,
-                                ),
-                                ft.Column(
-                                    [
-                                        ft.Text(user.nombre, size=24, weight="bold", color="#F8FAFC"),
-                                        ft.Text("Productor de foco y energía", color="#CBD5E1"),
-                                        ft.Text(f"Nivel {user.nivel} • {user.experiencia} XP", color="#A5F3FC"),
-                                    ],
-                                    spacing=4,
-                                    tight=True,
-                                ),
-                            ],
-                            spacing=20,
-                            alignment=ft.MainAxisAlignment.START,
-                            vertical_alignment=ft.CrossAxisAlignment.CENTER,
-                        ),
-                        padding=22,
-                        border_radius=18,
-                        bgcolor="#0F172A",
+        xp_into_level = user.experiencia % 100
+
+        profile_card = layout.section_card(
+            "Tu identidad",
+            ft.Row(
+                controls=[
+                    ft.CircleAvatar(
+                        content=ft.Icon(ft.icons.PERSON, color=theme.BG),
+                        bgcolor=theme.ACCENT_SOFT,
+                        radius=42,
                     ),
-                    elevation=1,
+                    ft.Column(
+                        controls=[
+                            ft.Text(
+                                user.nombre,
+                                size=24,
+                                weight="bold",
+                                color=theme.TEXT,
+                                max_lines=1,
+                                overflow=ft.TextOverflow.ELLIPSIS,
+                            ),
+                            ft.Text(
+                                "Productor de foco y energía",
+                                color=theme.TEXT_SOFT,
+                                size=13,
+                            ),
+                            ft.Text(
+                                f"Nivel {user.nivel} • {user.experiencia} XP",
+                                color=theme.ACCENT_SOFT,
+                                size=13,
+                            ),
+                        ],
+                        spacing=4,
+                        tight=True,
+                        expand=True,
+                    ),
+                ],
+                spacing=20,
+                alignment=ft.MainAxisAlignment.START,
+                vertical_alignment=ft.CrossAxisAlignment.CENTER,
+            ),
+            ft.ProgressBar(
+                value=xp_into_level / 100,
+                color=theme.GREEN_BRIGHT,
+                bgcolor=theme.TRACK,
+            ),
+            ft.Text(
+                f"{xp_into_level} / 100 XP para el siguiente nivel",
+                size=12,
+                color=theme.TEXT_MUTED,
+            ),
+        )
+
+        metrics = layout.metric_row(
+            [
+                layout.metric_card(
+                    "Racha", layout.days_label(user.racha), theme.AMBER,
+                    icon=ft.icons.LOCAL_FIRE_DEPARTMENT_ROUNDED,
                 ),
+                layout.metric_card(
+                    "Monedas", f"{user.monedas}", theme.YELLOW,
+                    icon=ft.icons.MONETIZATION_ON_ROUNDED,
+                ),
+                layout.metric_card(
+                    "Nivel", f"{user.nivel}", theme.GREEN_BRIGHT,
+                    icon=ft.icons.MILITARY_TECH_ROUNDED,
+                ),
+                layout.metric_card(
+                    "XP", f"{user.experiencia}", theme.TEAL,
+                    icon=ft.icons.AUTO_AWESOME_ROUNDED,
+                ),
+            ]
+        )
+
+        achievements = layout.section_card(
+            "Logros",
+            *[
                 ft.Row(
                     controls=[
-                        self._metric_card("Racha", f"{user.racha} días", "#F59E0B"),
-                        self._metric_card("Monedas", f"{user.monedas}", "#FACC15"),
-                        self._metric_card("Nivel", f"{user.nivel}", "#22C55E"),
-                        self._metric_card("XP", f"{user.experiencia}", "#14B8A6"),
-                    ],
-                    wrap=True,
-                    spacing=12,
-                    run_spacing=12,
-                ),
-                ft.Card(
-                    content=ft.Container(
-                        content=ft.Column(
-                            [
-                                ft.Text("Logros", size=18, weight="bold", color="#F8FAFC"),
-                                ft.Text("• Primer racha de 7 días", color="#E2E8F0"),
-                                ft.Text("• 30 hábitos completados", color="#E2E8F0"),
-                                ft.Text("• Meta semanal superada", color="#E2E8F0"),
-                                ft.Text("• Constancia acumulada 89%", color="#E2E8F0"),
-                            ],
-                            spacing=8,
+                        ft.Icon(icon, color=color, size=20),
+                        ft.Text(
+                            label,
+                            color=theme.TEXT_STRONG,
+                            size=13,
+                            expand=True,
                         ),
-                        padding=20,
-                        border_radius=18,
-                        bgcolor="#0F172A",
-                    ),
-                    elevation=1,
-                ),
+                        ft.Icon(
+                            ft.icons.CHECK_CIRCLE_ROUNDED,
+                            color=theme.GREEN,
+                            size=18,
+                        ),
+                    ],
+                    spacing=12,
+                    vertical_alignment=ft.CrossAxisAlignment.CENTER,
+                )
+                for label, icon, color in ACHIEVEMENTS
             ],
-            spacing=18,
-            expand=True,
+        )
+
+        return layout.screen(
+            layout.page_header(
+                "Perfil",
+                "Tu identidad, tus hábitos y tu evolución personal.",
+            ),
+            profile_card,
+            metrics,
+            achievements,
         )
