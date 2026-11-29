@@ -2,7 +2,12 @@
 
 Aplicación de escritorio para seguir hábitos, rutinas, objetivos y estadísticas con un sistema de progresión tipo RPG (XP, niveles y rachas).
 
-> La versión 2 en desarrollo vive en la rama `v2` e incluye una interfaz responsiva rediseñada.
+> La versión 2 vive en la rama `v2` e incluye una interfaz responsiva rediseñada.
+
+## Descargas
+
+- [HabitsPlus v0.2.0 (Windows x64)](https://github.com/eddierXdev/HabitsPlus/releases/tag/v0.2.0) — interfaz responsiva.
+- [HabitsPlus v0.1.0 (Windows x64)](https://github.com/eddierXdev/HabitsPlus/releases/tag/v0.1.0) — primera versión publicada.
 
 ## Stack
 
@@ -120,6 +125,8 @@ pyinstaller LifeOS.spec
 
 El ejecutable se genera en `dist/`.
 
+Las releases se construyen y publican automáticamente con GitHub Actions al empujar un tag `v*` (`.github/workflows/release-windows.yml`). El workflow compila el `.exe` en Windows, calcula su SHA-256 y lo adjunta a la release correspondiente.
+
 ## Estado actual
 
-La estructura modular, la capa de servicios, la persistencia y las pantallas principales están implementadas. La rama `v2` añade la interfaz responsiva y componentes de layout reutilizables. Los proveedores de IA son ejemplos locales: aún no realizan llamadas reales a APIs externas.
+La estructura modular, la capa de servicios, la persistencia y las pantallas principales están implementadas. La versión `0.2.0` añade la interfaz responsiva y componentes de layout reutilizables. Los proveedores de IA son ejemplos locales: aún no realizan llamadas reales a APIs externas.
