@@ -55,4 +55,23 @@ jobs:
         run: |
           $tag = "${{ inputs.tag }}"
           if ([string]::IsNullOrWhiteSpace($tag)) { $tag = "${{ github.ref_name }}" }
-          gh release upload $tag "dist/$env:ASSET_NAME" "dist/$env:ASSET_NAME.sha256" --clobber
+          $repo = "${{ github.repository }}"
+
+          # Draft releases are not exposed by /releases/tags/{tag}, so resolve
+          # the release id from the full list instead.
+          $filter = '.[] | select(.tag_name=="' + $tag + '") | .id'
+          $relId = gh api "repos/$repo/releases?per_page=100" --jq $filter
+          if ([string]::IsNullOrWhiteSpace($relId)) { throw "Release $tag not found" }
+          Write-Host "Uploading to release $tag (id $relId)"
+
+          foreach ($asset in @($env:ASSET_NAME, "$env:ASSET_NAME.sha256")) {
+            $existing = gh api "repos/$repo/releases/$relId/assets" --jq ('.[] | select(.name=="' + $asset + '") | .id')
+            foreach ($assetId in $existing) {
+              gh api --method DELETE "repos/$repo/releases/assets/$assetId" | Out-Null
+            }
+            gh api --method POST `
+              -H "Content-Type: application/octet-stream" `
+              --input "dist/$asset" `
+              "repos/$repo/releases/$relId/assets?name=$asset" | Out-Null
+            Write-Host "Uploaded $asset"
+          }
